@@ -1,0 +1,63 @@
+name: Intraday check
+
+# Every 30 minutes while the US market is open (9:35-15:35 New York time, Mon-Fri).
+# The app also checks the NYSE calendar, so holidays and early closes are skipped automatically.
+on:
+  schedule:
+    - cron: "35 9 * * 1-5"
+      timezone: "America/New_York"
+    - cron: "5,35 10-15 * * 1-5"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run even if the market is closed"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Print the message in the log instead of sending it"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Shared with the end-of-day workflow so runs never overwrite each other's state.
+concurrency:
+  group: trading-state
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      - name: Restore state
+        uses: actions/cache/restore@v6
+        with:
+          path: .state
+          key: trading-state-${{ github.run_id }}
+          restore-keys: trading-state-
+
+      - name: Run intraday check
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PORTFOLIO_YAML: ${{ secrets.PORTFOLIO_YAML }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE_FLAG: ${{ inputs.force && '--force' || '' }}
+          DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: uv run --frozen trading-analysis intraday $FORCE_FLAG $DRY_RUN_FLAG
+
+      - name: Save state
+        if: always() && hashFiles('.state/state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .state
+          key: trading-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,0 +1,75 @@
+name: End-of-day report
+
+# After the US close (16:20 New York time). The 17:30 run is a backup in case GitHub delays or
+# drops the first one; the app sends the report only once per session.
+on:
+  schedule:
+    - cron: "20 16 * * 1-5"
+      timezone: "America/New_York"
+    - cron: "30 17 * * 1-5"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-send even if today's report was already sent"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Print the report in the log instead of sending it"
+        type: boolean
+        default: false
+      no_scan:
+        description: "Skip the S&P 500 scan"
+        type: boolean
+        default: false
+      no_ai:
+        description: "Skip the Gemini AI summary"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trading-state
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      - name: Restore state
+        uses: actions/cache/restore@v6
+        with:
+          path: .state
+          key: trading-state-${{ github.run_id }}
+          restore-keys: trading-state-
+
+      - name: Run end-of-day report
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PORTFOLIO_YAML: ${{ secrets.PORTFOLIO_YAML }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          FORCE_FLAG: ${{ inputs.force && '--force' || '' }}
+          DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
+          NO_SCAN_FLAG: ${{ inputs.no_scan && '--no-scan' || '' }}
+          NO_AI_FLAG: ${{ inputs.no_ai && '--no-ai' || '' }}
+        run: >-
+          uv run --frozen trading-analysis eod
+          $FORCE_FLAG $DRY_RUN_FLAG $NO_SCAN_FLAG $NO_AI_FLAG
+
+      - name: Save state
+        if: always() && hashFiles('.state/state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .state
+          key: trading-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,0 +1,26 @@
+# Example portfolio. Copy to config/portfolio.yaml (git-ignored) for local runs, and paste
+# your real file into the PORTFOLIO_YAML repository secret for GitHub Actions.
+# Never commit real holdings: this repository is public.
+#
+# ticker      - Yahoo Finance symbol
+# shares      - number of shares (fractional allowed)
+# avg_cost    - average cost per share in USD
+# is_fund     - true for ETFs / index funds (default false)
+# fund_type   - free text, e.g. broad_equity, sector
+# equity_holding_weights - % of the fund held in a company; used for look-through exposure
+# styles      - long_term (default) and/or swing; decides which SELL rules apply
+
+holdings:
+  - ticker: MSFT
+    shares: 1.5
+    avg_cost: 400
+  - ticker: NVDA
+    shares: 3
+    avg_cost: 120
+    styles: [swing]
+  - ticker: SPY
+    shares: 2
+    avg_cost: 600
+    is_fund: true
+    fund_type: broad_equity
+    equity_holding_weights: {MSFT: 6, NVDA: 7}
