@@ -1,0 +1,63 @@
+# Strategy settings. Every value here is optional; omitted keys use the defaults in
+# src/trading_analysis/config.py. Percentages are written as whole numbers (10 = 10%).
+
+long_term:
+  pullback_to_sma50_pct: 2.0      # BUY: price within 2% of the 50-day average...
+  pullback_max_rsi: 50            # ...while RSI is still cool (uptrend must be intact)
+  fund_dip_levels_pct: [5, 10, 15, 20, 30]  # BUY: ETF is X% below its 52-week high
+  stock_dip_levels_pct: [12, 20, 30]        # BUY: company is X% below its high (uptrend intact)
+  cross_lookback_days: 5          # golden/death cross must have happened in the last N sessions
+  below_sma200_days: 3            # SELL (companies): closed below the 200-day average N sessions
+  max_single_name_pct: 25.0       # TRIM: one company > 25% of the portfolio (incl. via funds)
+  max_sector_fund_pct: 30.0       # TRIM: one sector fund (fund_type: sector) > 30% of portfolio
+
+swing:
+  rsi_oversold: 30
+  rsi_overbought: 70
+  oversold_lookback_days: 3
+  lower_band_pband_max: 0.2       # 0 = lower Bollinger band, 1 = upper band
+  overbought_pband_min: 1.0
+  adx_strong_trend: 28            # skip oversold buys if ADX >= 28 and the trend is down
+  breakout_lookback_days: 20
+  breakout_volume_ratio: 1.5      # breakout volume vs 20-day average (projected intraday)
+  atr_stop_multiple: 2.0          # stop-loss = price - 2 x ATR(14)
+  take_profit_pct: 15.0
+  hard_stop_loss_pct: 10.0
+  trailing_atr_multiple: 3.0      # trailing stop = 20-day highest close - 3 x ATR
+
+growth:
+  min_revenue_growth_pct: 10
+  strong_revenue_growth_pct: 20
+  min_earnings_growth_pct: 10
+  min_roe_pct: 15
+  max_peg: 2.0
+  min_analyst_upside_pct: 10
+  min_score_for_buy: 50           # long-term company BUYs below this score become WATCH
+  cache_days: 3                   # 30-minute checks reuse fundamentals for this many days
+
+watchlist:
+  funds: [VOO, QQQ, VTI, SCHD, SMH, XLK]
+  stocks: [NVDA, AVGO, META, AAPL, TSLA, AMD, PLTR, CRWD, NFLX, COST, TSM]
+
+scan:                             # end-of-day search for new ideas
+  enabled: true
+  include_sp500: true
+  extra_tickers: [ASML, ARM, MELI, SHOP, TEAM, MDB, DDOG, NET, SNOW]  # treated as companies
+  fundamentals_top_n: 30          # how many technical setups get a growth check
+  max_candidates: 10              # how many make it into the report
+
+alerts:
+  cooldown_hours: 20              # a signal alerts once; again only if it was gone this long
+  benchmarks: [SPY, QQQ]
+  display_timezone: Asia/Manila
+
+news:                             # Yahoo Finance headlines scored by Gemini (needs GEMINI_API_KEY)
+  enabled: true
+  model: gemini-flash-lite-latest # separate free quota from the end-of-day summary model
+  headlines_per_ticker: 6
+  max_age_hours: 48
+  note_threshold: 0.4             # |score| shown as a note next to signals / in the 30-min check
+  alert_threshold: 0.6            # |score| that triggers a news alert (once per story)
+  alert_watchlist: true           # false = news alerts for holdings only
+  daily_call_budget: 20           # never more sentiment calls than this per day
+  hourly_after_quota_error_days: 7  # after a quota error, score hourly instead of every 30 min

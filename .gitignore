@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets and state - never commit (public repository)
+.env
+config/portfolio.yaml
+.state/

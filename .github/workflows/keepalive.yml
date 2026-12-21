@@ -1,0 +1,39 @@
+name: Keep schedules alive
+
+# GitHub disables scheduled workflows in public repositories after 60 days without activity.
+# Weekly: re-enable the schedules, and push an empty commit if main has been quiet for 45 days.
+on:
+  schedule:
+    - cron: "0 12 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Re-enable scheduled workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in intraday.yml eod.yml keepalive.yml; do
+            gh workflow enable "$wf" || echo "Could not enable $wf"
+          done
+
+      - name: Empty commit if the repository has been quiet
+        run: |
+          last=$(git log -1 --format=%ct)
+          days=$(( ($(date +%s) - last) / 86400 ))
+          echo "Last commit was $days days ago"
+          if [ "$days" -ge 45 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keep scheduled workflows alive"
+            git push
+          fi

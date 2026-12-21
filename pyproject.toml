@@ -1,0 +1,39 @@
+[project]
+name = "trading-analysis"
+version = "0.1.0"
+description = "Buy/sell signal alerts and daily portfolio reports for US stocks and ETFs, delivered via Telegram."
+authors = [
+    { name = "raffylalcazar-Insight", email = "Raffy.Alcazar@insight.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "exchange-calendars>=4.13.4",
+    "pandas>=3.1.2",
+    "pyyaml>=6.0.5",
+    "requests>=2.34.2",
+    "ta>=0.11.0",
+    "yfinance>=1.9.0",
+]
+
+[project.scripts]
+trading-analysis = "trading_analysis.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
